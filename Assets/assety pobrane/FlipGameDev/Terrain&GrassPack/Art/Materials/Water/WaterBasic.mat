@@ -26,10 +26,11 @@ Material:
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
   - _ALPHAPREMULTIPLY_ON
+  - _RECEIVE_SHADOWS_OFF
   - _SURFACE_TYPE_TRANSPARENT
   m_InvalidKeywords: []
   m_LightmapFlags: 0
-  m_EnableInstancingVariants: 0
+  m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: 3000
   stringTagMap:
@@ -119,7 +120,7 @@ Material:
     - _ClearCoatSmoothness: 0
     - _Cull: 2
     - _Cutoff: 0.5
-    - _DepthFadeDistance: 1.51
+    - _DepthFadeDistance: 4.78
     - _DetailAlbedoMapScale: 1
     - _DetailNormalMapScale: 1
     - _DstBlend: 10
@@ -134,8 +135,8 @@ Material:
     - _Parallax: 0.005
     - _QueueControl: 0
     - _QueueOffset: 0
-    - _ReceiveShadows: 1
-    - _Refraction: 0.0227
+    - _ReceiveShadows: 0
+    - _Refraction: 0
     - _RefractionLerp: 1
     - _Smoothness: 0.999
     - _SmoothnessTextureChannel: 0
@@ -150,7 +151,7 @@ Material:
     - _ZWriteControl: 0
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
-    - _Color: {r: 0.2990833, g: 0.4224813, b: 0.4433962, a: 0.08627451}
+    - _Color: {r: 0.29908326, g: 0.42248127, b: 0.44339618, a: 0}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _FadeColor: {r: 0.2196078, g: 0.34117645, b: 0.35294116, a: 0.92156863}
     - _FoamColor: {r: 0.6719009, g: 0.7434282, b: 0.833, a: 0.27058825}

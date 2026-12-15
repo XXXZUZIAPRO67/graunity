@@ -1,85 +1,79 @@
-using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class DeerNPC : MonoBehaviour
 {
-    [Header("Ustawienia ruchu")]
-    public float walkSpeed = 2.5f;
-    public float runSpeed = 6.5f;
-    public float rotationSpeed = 5f;
+    [Header("Prędkości ruchu")]
+    public float szybkoscChodu = 3f;
+    public float szybkoscUcieczki = 6.5f;
 
-    [Header("Opcjonalny Animator (zostaw puste, jeśli model nie ma animacji)")]
-    public Animator animator;
-    [Tooltip("Nazwa parametru Float w Animatorze sterującego prędkością (np. Speed)")]
-    public string speedParamName = "Speed";
+    [Header("Gracz i dystans ucieczki")]
+    [Tooltip("Przeciągnij tu Main Camera (głowę gracza VR)")]
+    public Transform gracz;
+    [Tooltip("Na ile metrów gracz musi podejść do jelenia, żeby ten znowu uciekł dalej")]
+    public float dystansPodejsciaGracza = 3.5f;
 
-    private Coroutine currentMoveCoroutine;
+    [Header("Trasa jelenia (lista chorągiewek po kolei)")]
+    public List<Transform> przystanki = new List<Transform>();
 
-    // 1. Wywołaj z StoryPoint: Jeleń podchodzi powoli na widok gracza
-    public void WalkTo(Transform destination)
+    private int aktualnyIndeks = -1;
+    private bool czyBiegnie = false;
+    private bool czekaNaGracza = false;
+
+    void Update()
     {
-        StartMoving(destination, walkSpeed, false);
-    }
+        if (aktualnyIndeks < 0 || aktualnyIndeks >= przystanki.Count || gracz == null)
+            return;
 
-    // 2. Wywołaj z StoryPoint: Jeleń ucieka biegiem (np. w stronę łąki lub po strzale)
-    public void RunTo(Transform destination)
-    {
-        StartMoving(destination, runSpeed, false);
-    }
+        Transform cel = przystanki[aktualnyIndeks];
+        if (cel == null) return;
 
-    // 3. Wywołaj z StoryPoint: Jeleń ucieka i znika w lesie po dotarciu na miejsce
-    public void RunAndHide(Transform destination)
-    {
-        StartMoving(destination, runSpeed, true);
-    }
-
-    private void StartMoving(Transform destination, float speed, bool hideAtEnd)
-    {
-        if (destination == null) return;
-
-        // Upewnij się, że jeleń jest widoczny na scenie
-        gameObject.SetActive(true);
-
-        if (currentMoveCoroutine != null)
+        // 1. Jeleń biegnie/idzie do aktualnej chorągiewki
+        if (czyBiegnie)
         {
-            StopCoroutine(currentMoveCoroutine);
-        }
-        currentMoveCoroutine = StartCoroutine(MoveRoutine(destination.position, speed, hideAtEnd));
-    }
+            float predkosc = (aktualnyIndeks == 0) ? szybkoscChodu : szybkoscUcieczki;
+            transform.position = Vector3.MoveTowards(transform.position, cel.position, predkosc * Time.deltaTime);
 
-    private IEnumerator MoveRoutine(Vector3 targetPos, float speed, bool hideAtEnd)
-    {
-        if (animator != null && !string.IsNullOrEmpty(speedParamName))
-        {
-            animator.SetFloat(speedParamName, speed);
-        }
+            // Obracanie się przodem w stronę ruchu
+            Vector3 kierunekRuchu = new Vector3(cel.position.x, transform.position.y, cel.position.z);
+            transform.LookAt(kierunekRuchu);
 
-        // Poruszaj się, dopóki jeleń nie dotrze blisko celu (ignorując różnicę wysokości Y)
-        while (Vector2.Distance(new Vector2(transform.position.x, transform.position.z), new Vector2(targetPos.x, targetPos.z)) > 0.25f)
-        {
-            // Utrzymaj wysokość jelenia przy ziemi (lub dostosuj do terenu)
-            Vector3 flatTarget = new Vector3(targetPos.x, transform.position.y, targetPos.z);
-            Vector3 direction = (flatTarget - transform.position).normalized;
-
-            if (direction != Vector3.zero)
+            // Sprawdzamy, czy dotarł do chorągiewki
+            if (Vector3.Distance(transform.position, cel.position) < 0.25f)
             {
-                Quaternion lookRotation = Quaternion.LookRotation(direction);
-                transform.rotation = Quaternion.Slerp(transform.rotation, lookRotation, Time.deltaTime * rotationSpeed);
+                czyBiegnie = false;
+                czekaNaGracza = true;
             }
-
-            transform.position = Vector3.MoveTowards(transform.position, flatTarget, speed * Time.deltaTime);
-            yield return null;
         }
-
-        // Zatrzymaj animację biegu/chodu
-        if (animator != null && !string.IsNullOrEmpty(speedParamName))
+        // 2. Jeleń stoi na przystanku, patrzy na gracza i czeka, aż podejdziesz
+        else if (czekaNaGracza)
         {
-            animator.SetFloat(speedParamName, 0f);
-        }
+            // Cały czas obraca się w stronę gracza
+            Vector3 kierunekNaGracza = new Vector3(gracz.position.x, transform.position.y, gracz.position.z);
+            transform.LookAt(kierunekNaGracza);
 
-        if (hideAtEnd)
-        {
-            gameObject.SetActive(false);
+            // Jeśli są jeszcze kolejne chorągiewki na liście i gracz podszedł wystarczająco blisko
+            if (aktualnyIndeks < przystanki.Count - 1)
+            {
+                float odlegloscDoGracza = Vector3.Distance(transform.position, gracz.position);
+                if (odlegloscDoGracza <= dystansPodejsciaGracza)
+                {
+                    czekaNaGracza = false;
+                    aktualnyIndeks++; // Przełącz na kolejną chorągiewkę
+                    czyBiegnie = true;
+                }
+            }
         }
+    }
+
+    // Wywołaj tę funkcję w swoim Punkcie 1 (w On Player Enter), żeby rozpocząć prowadzenie!
+    public void RozpocznijProwadzenie()
+    {
+        if (przystanki.Count == 0) return;
+
+        gameObject.SetActive(true);
+        aktualnyIndeks = 0;
+        czyBiegnie = true;
+        czekaNaGracza = false;
     }
 }
